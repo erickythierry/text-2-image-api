@@ -40,14 +40,45 @@
         }
 
 
-        .input-group>input {
+        .input-group>input,
+        .input-group>select {
             width: 100%;
+            box-sizing: border-box;
             border: 0;
             padding: 10px;
             border-radius: 20px;
             font-size: 1rem;
             margin: 10px 0px 20px 0px;
             text-align: center;
+            background-color: white;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 20px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .color-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .color-group>input[type="color"] {
+            border: 0;
+            padding: 0;
+            width: 44px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            background: transparent;
         }
 
         button {
@@ -97,12 +128,26 @@
                 <label>Insira aqui o seu texto</label>
                 <input type="text" id="texto" placeholder="Exemplo: A melhor api do mundo" />
             </div>
+            <div class="input-group">
+                <label for="fonte">Fonte</label>
+                <select id="fonte">
+                    <option value="noto-sans">Noto Sans (Padrão)</option>
+                </select>
+            </div>
+            <div class="color-group">
+                <label for="cor">Cor da fonte (estático)</label>
+                <input type="color" id="cor" value="#ffffff" />
+            </div>
+            <label class="checkbox-group" for="fundo">
+                <input type="checkbox" id="fundo" />
+                Imagem de fundo aleatória
+            </label>
             <div>
-                <abbr title="/ttp?texto=SeuTextoUrlEncoded&cor=3f9cd6"><button id="ttp" onclick="run('ttp')"
+                <abbr title="/ttp?texto=SeuTextoUrlEncoded&cor=3f9cd6&fonte=anton"><button id="ttp" onclick="run('ttp')"
                         type="button">
                         ESTÁTICO
                     </button></abbr>
-                <abbr title="/attp?texto=SeuTextoUrlEncoded"><button id="attp" onclick="run('attp')" type="button">
+                <abbr title="/attp?texto=SeuTextoUrlEncoded&fonte=anton"><button id="attp" onclick="run('attp')" type="button">
                         PISCANDO
                     </button></abbr>
             </div>
@@ -135,13 +180,70 @@
     }, 100)
 
 
+    const fonteSelect = document.getElementById("fonte");
+
+    async function loadFonts() {
+        const fallback = [
+            { id: "noto-sans", name: "Noto Sans (Padrão)", family: "Noto Sans", url: null },
+            { id: "anton", name: "Anton", family: "Anton", url: "/fonts/Anton-Regular.ttf" },
+            { id: "bangers", name: "Bangers", family: "Bangers", url: "/fonts/Bangers-Regular.ttf" },
+            { id: "bungee", name: "Bungee", family: "Bungee", url: "/fonts/Bungee-Regular.ttf" },
+            { id: "creepster", name: "Creepster", family: "Creepster", url: "/fonts/Creepster-Regular.ttf" },
+            { id: "indie-flower", name: "Indie Flower", family: "Indie Flower", url: "/fonts/IndieFlower-Regular.ttf" },
+            { id: "lobster", name: "Lobster", family: "Lobster", url: "/fonts/Lobster-Regular.ttf" },
+            { id: "monoton", name: "Monoton", family: "Monoton", url: "/fonts/Monoton-Regular.ttf" },
+            { id: "pacifico", name: "Pacifico", family: "Pacifico", url: "/fonts/Pacifico-Regular.ttf" },
+            { id: "press-start", name: "Press Start 2P", family: "Press Start 2P", url: "/fonts/PressStart2P-Regular.ttf" },
+            { id: "righteous", name: "Righteous", family: "Righteous", url: "/fonts/Righteous-Regular.ttf" },
+            { id: "rubik-bubbles", name: "Rubik Bubbles", family: "Rubik Bubbles", url: "/fonts/RubikBubbles-Regular.ttf" },
+            { id: "space-mono", name: "Space Mono", family: "Space Mono", url: "/fonts/SpaceMono-Bold.ttf" },
+        ];
+        const base = window.location.href.includes("file:") ? "https://mini-api-txt2img.zaxs.ml" : "";
+        let fonts = fallback;
+        try {
+            const res = await fetch(base + "/fonts");
+            if (res.ok) fonts = await res.json();
+        } catch (_) {}
+
+        fonteSelect.innerHTML = "";
+        for (const f of fonts) {
+            if (f.url && typeof FontFace !== "undefined") {
+                try {
+                    const face = new FontFace(f.family, `url(${base + f.url})`);
+                    face.load().then((loaded) => document.fonts.add(loaded)).catch(() => {});
+                } catch (_) {}
+            }
+            const opt = document.createElement("option");
+            opt.value = f.id;
+            opt.textContent = f.name;
+            opt.dataset.family = f.family;
+            opt.style.fontFamily = `'${f.family}', sans-serif`;
+            fonteSelect.appendChild(opt);
+        }
+        updateSelectFont();
+    }
+
+    function updateSelectFont() {
+        const selected = fonteSelect.options[fonteSelect.selectedIndex];
+        if (selected?.dataset.family) {
+            fonteSelect.style.fontFamily = `'${selected.dataset.family}', sans-serif`;
+        }
+    }
+
+    fonteSelect.addEventListener("change", updateSelectFont);
+    loadFonts();
+
     async function run(host) {
         let txt = document.getElementById("texto").value;
         txt = txt.length ? txt : "teste";
+        const fonte = encodeURIComponent(fonteSelect.value || "noto-sans");
+        const cor = encodeURIComponent(document.getElementById("cor").value || "#ffffff");
+        const fundo = document.getElementById("fundo").checked ? "&fundo=1" : "";
+        const query = `texto=${encodeURIComponent(txt)}&fonte=${fonte}${fundo}`;
         host =
             host === "ttp"
-                ? "/ttp?texto=" + txt
-                : "/attp?texto=" + txt;
+                ? `/ttp?${query}&cor=${cor}`
+                : `/attp?${query}`;
 
         host = window.location.href.includes("file:")
             ? `https://mini-api-txt2img.zaxs.ml${host}`

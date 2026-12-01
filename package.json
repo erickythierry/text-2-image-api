@@ -1,9 +1,12 @@
 {
     "name": "txt2img",
-    "version": "1.0.0",
-    "description": "Mini api de imagem com texto",
+    "version": "1.1.0",
+    "description": "Mini api de imagem e sticker animado a partir de texto, com seleção de fontes e fundo aleatório",
     "main": "index.js",
     "type": "module",
+    "engines": {
+        "node": ">=18"
+    },
     "scripts": {
         "start": "node ."
     },
