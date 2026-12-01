@@ -1,0 +1,7 @@
+workspace = "default"
+project = "text-2-image-api"
+project_strategy = "repo-root"
+
+[briefing]
+enabled = true
+max_chars = 4000
